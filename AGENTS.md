@@ -23,7 +23,13 @@ Read [DESIGN.md](DESIGN.md) for the product and architecture principles. Use eac
 
 ## SDK contracts
 
-These rules apply to MonoTelemetry SDKs. Standalone libraries keep their own public contracts.
+These rules apply to MonoTelemetry SDK repositories. Standalone libraries keep their own contracts.
+
+### Repository rules
+
+- Do not write design documents in SDK repositories.
+- Do not write unit tests. Write only integration tests that use the SDK as an external caller would, through its public API alone. Do not expose internals for testing.
+- Do not write code comments except for documentation comments visible to SDK users.
 
 ### Fields and propagation
 
@@ -36,7 +42,7 @@ These rules apply to MonoTelemetry SDKs. Standalone libraries keep their own pub
 
 ### Delivery failures
 
-- Report invalid configuration at setup. Isolate delivery failures so application code can continue and other sinks can still receive events. Preserve errors from application code.
+- Report invalid configuration at setup. Isolate delivery failures so other sinks can still receive events. Emission, flushing and shutdown must complete without returning a delivery status or propagating delivery errors to callers. Preserve errors from application code.
 - Use stderr as the only diagnostic channel for delivery failures. Never route diagnostics through application loggers or telemetry sinks. Keep successful retries silent and report a failed write only after safe retries are exhausted.
 - Identify the sink, failed operation and a safe reason. Distinguish encoding errors, oversized events, queue limits, closed sinks and write failures. Include the batch size when known. Never print event data, credentials, connection strings or raw driver errors.
 - Limit repeated warnings to once per minute per sink and cause. Keep variable details such as batch size out of the rate limit key.
