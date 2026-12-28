@@ -33,6 +33,7 @@ These rules apply to MonoTelemetry SDK repositories. Standalone libraries keep t
 
 ### Fields and propagation
 
+- Let applications choose all body field names on direct events. Renaming a field must preserve which values the SDK accepts and how it converts them. Base conversions on the value’s type. Keep format-specific field mappings in adapters.
 - Fill only missing keys within each field group. Preserve existing values, including `""`, `false`, `0` and `null` wherever the field type allows them.
 - Explicit replacement may overwrite a value. A nested scope may shadow inherited keys. Preserve the parent and restore its bindings when the nested scope ends.
 - When a single input permits duplicate keys, keep the last valid value and its properties. Resolve duplicates before merging the parsed input into existing fields.
