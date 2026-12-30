@@ -11,7 +11,8 @@ Read [DESIGN.md](DESIGN.md) for the product and architecture principles. Use eac
 ## Review an API in use
 
 - Write a complete caller example for the proposed API and the closest existing solution. Include setup, ordinary use and cleanup. For scope changes, include nesting, a task boundary and restoration after failure.
-- Explain what the new concept or entry point buys the caller. Prefer one obvious path for common work. Keep uncommon combinations possible through composition.
+- Explain what the new concept or entry point buys the caller. Prefer one idiomatic public path for each capability. Add an alias or a second export only when it solves a specific problem for callers.
+- Build convenience entry points from public components. Verify that equivalent manual setup produces the same result. Document any required registration order. Test reversed order, missing components and invalid configuration where applicable.
 - Compare the same scenario across the Go, Node.js, Python and Rust SDKs. Use each language's idioms. A reader familiar with one SDK should be able to predict the others' behavior. Make differences in capture time, concurrency and lifetime explicit.
 - Check the affected SDK guides, README examples and website together. Keep implementation details local to the repository that owns them.
 
@@ -32,10 +33,19 @@ These rules apply to MonoTelemetry SDK repositories. Standalone libraries keep t
 - Do not write unit tests. Write only integration tests that use the SDK as an external caller would, through its public API alone. Do not expose internals for testing.
 - Do not write code comments except for documentation comments visible to SDK users.
 
+### SDK documentation
+
+- Keep each SDK’s README runnable from a fresh project. Show installation, two related events, how to verify terminal output, a task boundary, sink selection and shutdown. Link to the SDK guide for integrations.
+- Use the same upload and indexing example as the other SDKs and the website. Show an explicit sink, identify fields shared across events and explain when the language captures context.
+- Document caller-visible behavior at the public API. Include required imports, setup and cleanup in examples. Use only public entry points. Keep examples offline and make any required external client explicit.
+
 ### Shared interfaces
 
+- Before adding a core interface, explain which types, state or behavior packages must share and why an integration cannot own them. Allow small amounts of duplication when the implementations can evolve independently.
 - Treat types exposed by the shared core and interfaces used across packages as compatibility commitments, even when hidden from generated documentation. Check whether an upgrade could split shared scopes or process defaults across versions.
-- Keep library-specific fields, callbacks and dependencies in the integration that uses them. Prefer a stable representation with explicit units in the event model. Convert to destination types and display formats at the sink.
+- Keep library-specific fields, callbacks and dependencies in the integration that uses them. Avoid global hooks, implicit registration and hidden metadata that change another component’s behavior.
+- Prefer a stable representation with explicit units in the event model. Convert to destination types and display formats at the sink.
+- Raise minimum dependency versions only for a required API, bug fix or security fix. Use lockfiles for routine updates where available.
 
 ### Fields and propagation
 
@@ -54,12 +64,14 @@ These rules apply to MonoTelemetry SDK repositories. Standalone libraries keep t
 - Use one field mapping per SDK for capture and export. Normalize equivalent inputs to the language’s conventional names and types. Keep control fields specific to a parent operation out of its children.
 - Apply the same export rules to direct events and captured records without consulting a library identifier. Do not generate or reserve `source.instrumentation`. If a value cannot populate a native field, retain it as an ordinary attribute.
 - When an explicit field occupies a mapped key, discard the generated value. Do not invent a fallback key or save a hidden copy. Respect edits and deletions made before export.
-- A sink can opt in to linking ordinary events to the active operation. For captured operations and their events, use the recorded IDs. If those IDs are missing or invalid, leave the destination’s trace fields empty.
+- Identify when the SDK binds the emitter, captures context and reads operation fields. Test an operation that starts in one execution context and finishes in another. Check which emitter receives the record and which IDs it carries.
+- A sink may link ordinary events to the operation active at emission. For captured operations and their events, use the recorded IDs. If the capture API supplies no IDs, the sink may query the original operation during initial delivery. Never infer its identity from the operation active at completion. If the association is missing or invalid, leave the destination’s trace fields empty.
+- Before queuing a record, store any IDs needed downstream in the record. On replay, use only the delivered fields and respect edits and deletions.
 - Compare direct and captured records before and after export. Round-trip captured records through the event format, edit or remove fields and replay them under a different active operation. Check the resulting fields and associations.
 
 ### Sink composition
 
-- Limit enrichment, filtering and recursion suppression to the affected delivery path. Constructing an unused integration must leave other outputs unchanged. Check an independent sink alongside the configured one.
+- Limit enrichment, filtering and recursion suppression to the affected delivery path. Constructing an unused integration must leave other outputs unchanged. Test components individually and together. Check that an independent sink receives the same events either way.
 - Apply downstream filters to the transformed event. Forward flush and shutdown through wrappers, drain shared writers once per operation and leave caller-owned resources open. Test these behaviors through the emitter.
 
 ### Delivery failures
