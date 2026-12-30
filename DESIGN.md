@@ -26,11 +26,19 @@ Ask who supplies a value and which later events should inherit it.
 
 A scope binds context and an emitter to a unit of work. Changing the emitter can redirect output without losing the current IDs. Adding an ID can leave routing unchanged. Keep these choices independent.
 
+## Preserve meaning across delivery
+
+An event may be copied, queued or replayed in a different process. Record the facts needed to interpret it in the event itself. A destination should be able to interpret the delivered record without access to the original object or the context that produced it.
+
+Each SDK uses its language’s conventions for field names and types. Equivalent fields have the same meaning whether the application or a library supplied them. A destination can enrich its own output without changing what other destinations receive.
+
 ## Keep integrations at the edges
 
-Keep the event model usable without a particular runtime, transport, tracing library or storage engine. A transport adapter can forward trace headers without creating spans or adding protocol metadata to every event. Keep OpenTelemetry dependencies in integrations.
+Keep the shared core small and stable. Packages that share a scope or a process-wide emitter must agree on its identity. Exposing a dependency’s types through that boundary can force otherwise independent packages to upgrade together.
 
-Treat accepting incoming context, recording it and forwarding it to another destination as separate decisions. Applications express trust boundaries through the routes and clients where they enable propagation. Correlation fields carry no authority.
+Keep the event model usable without a particular runtime, transport, tracing library or storage engine. Adapters translate library conventions into event fields. Sinks handle destination-specific conversion and rendering. Keep OpenTelemetry dependencies in integrations.
+
+Treat accepting incoming context, recording it and forwarding it as separate decisions. A transport adapter can forward trace headers without creating spans or adding protocol metadata to every event. Applications express trust boundaries through the routes and clients where they enable propagation. Correlation fields carry no authority.
 
 ## Protect the application
 
