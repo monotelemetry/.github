@@ -58,6 +58,7 @@ These rules apply to MonoTelemetry SDK repositories. Standalone libraries keep t
 - On extraction, preserve local context values and their properties. On injection, preserve existing Baggage members and their properties and append only missing members.
 - Match HTTP header names case-insensitively and Baggage keys case-sensitively. If either outgoing `traceparent` or `tracestate` is present, inject neither.
 - Test conflicts, nested scope restoration and repeated injection. Injecting twice must leave the same members and properties as injecting once.
+- For streaming adapters, interleave two streams on the same worker. Check bindings inside each stream, between items and after cancellation or early close.
 
 ### Capture and export
 
@@ -65,14 +66,14 @@ These rules apply to MonoTelemetry SDK repositories. Standalone libraries keep t
 - Apply the same export rules to direct events and captured records without consulting a library identifier. Do not generate or reserve `source.instrumentation`. If a value cannot populate a native field, retain it as an ordinary attribute.
 - When an explicit field occupies a mapped key, discard the generated value. Do not invent a fallback key or save a hidden copy. Respect edits and deletions made before export.
 - Identify when the SDK binds the emitter, captures context and reads operation fields. Test an operation that starts in one execution context and finishes in another. Check which emitter receives the record and which IDs it carries.
-- A sink may link ordinary events to the operation active at emission. For captured operations and their events, use the recorded IDs. If the capture API supplies no IDs, the sink may query the original operation during initial delivery. Never infer its identity from the operation active at completion. If the association is missing or invalid, leave the destination’s trace fields empty.
-- Before queuing a record, store any IDs needed downstream in the record. On replay, use only the delivered fields and respect edits and deletions.
-- Compare direct and captured records before and after export. Round-trip captured records through the event format, edit or remove fields and replay them under a different active operation. Check the resulting fields and associations.
+- A sink may link ordinary events to the active operation. For a completed span, use the span’s own IDs. Leave the summary unlinked when those IDs are missing or invalid.
+- Place context enrichment before a queue or task boundary. Test that the queued record contains the required IDs and that a background writer preserves them.
+- Compare direct and captured records before and after export. Check that mapped fields reflect the values supplied to the exporter.
 
 ### Sink composition
 
 - Limit enrichment, filtering and recursion suppression to the affected delivery path. Constructing an unused integration must leave other outputs unchanged. Test components individually and together. Check that an independent sink receives the same events either way.
-- Apply downstream filters to the transformed event. Forward flush and shutdown through wrappers, drain shared writers once per operation and leave caller-owned resources open. Test these behaviors through the emitter.
+- Apply downstream filters to the transformed event. If the emitter owns delivery, forward lifecycle calls through wrappers and drain shared writers once per operation. If the application owns the writer, verify that it can drain and stop it directly. Leave caller-owned clients open.
 
 ### Delivery failures
 

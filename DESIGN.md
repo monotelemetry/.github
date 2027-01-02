@@ -28,9 +28,9 @@ A scope binds context and an emitter to a unit of work. Changing the emitter can
 
 ## Preserve meaning across delivery
 
-An event may be copied, queued or replayed in a different process. Record the facts needed to interpret it in the event itself. During initial delivery, a sink may consult the original operation to enrich its own output. Save any values needed downstream in the delivered record so it remains usable after the operation ends.
+Record the facts needed to interpret an event in the event itself. If a destination needs IDs from the active operation, capture them before handing the event to a queue or another task.
 
-An incorrect association can point an investigation at the wrong operation. The operation active when a record arrives may be unrelated to the one that produced it. When the association is uncertain, deliver the event without adding a link.
+A span can end while a different operation is active. Use the closing span’s own IDs for its summary. When the association is uncertain, leave the summary unlinked.
 
 Each SDK uses its language’s conventions for field names and types. Equivalent fields have the same meaning whether the application or a library supplied them. A destination can enrich its own output without changing what other destinations receive.
 
